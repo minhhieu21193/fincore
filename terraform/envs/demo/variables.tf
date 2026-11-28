@@ -42,6 +42,12 @@ variable "github_repository" {
   default     = "minhhieu21193/fincore"
 }
 
+variable "github_oidc_sub_prefix" {
+  description = "Repository part of the GitHub OIDC sub claim, if the repository uses immutable subjects (see modules/github-oidc). Null means repo:<github_repository>."
+  type        = string
+  default     = null
+}
+
 variable "gitops_revision" {
   description = "Git revision Argo CD tracks."
   type        = string

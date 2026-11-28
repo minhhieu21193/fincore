@@ -5,5 +5,6 @@ output "repository_arns" {
 
 output "registry" {
   description = "Registry host (<account>.dkr.ecr.<region>.amazonaws.com)."
-  value       = split("/", one(values(aws_ecr_repository.this)).repository_url)[0]
+  # Every repository is in the same registry; take the host from the first.
+  value = split("/", values(aws_ecr_repository.this)[0].repository_url)[0]
 }

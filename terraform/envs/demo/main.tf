@@ -191,6 +191,7 @@ module "budget" {
 module "github_oidc" {
   source              = "../../modules/github-oidc"
   github_repository   = var.github_repository
+  sub_prefix          = var.github_oidc_sub_prefix
   create_provider     = var.create_github_oidc_provider
   role_name           = "${local.name}-github-deploy"
   ecr_repository_arns = values(module.ecr.repository_arns)

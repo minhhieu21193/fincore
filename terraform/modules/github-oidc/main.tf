@@ -6,6 +6,7 @@ data "aws_caller_identity" "current" {}
 
 locals {
   provider_arn = var.create_provider ? aws_iam_openid_connect_provider.github[0].arn : "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/token.actions.githubusercontent.com"
+  sub_prefix   = coalesce(var.sub_prefix, "repo:${var.github_repository}")
 }
 
 resource "aws_iam_openid_connect_provider" "github" {
@@ -31,7 +32,7 @@ data "aws_iam_policy_document" "trust" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [for b in var.allowed_branches : "repo:${var.github_repository}:ref:refs/heads/${b}"]
+      values   = [for b in var.allowed_branches : "${local.sub_prefix}:ref:refs/heads/${b}"]
     }
   }
 }

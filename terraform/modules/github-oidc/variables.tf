@@ -8,6 +8,17 @@ variable "github_repository" {
   }
 }
 
+variable "sub_prefix" {
+  description = "The repository part of the token's sub claim. Null means repo:<github_repository>. Repositories with immutable subjects send repo:<owner>@<owner-id>/<name>@<repo-id> (gh api repos/<owner>/<name>/actions/oidc/customization/sub, sub_claim_prefix)."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.sub_prefix == null || can(regex("^repo:[^*?:]+$", var.sub_prefix))
+    error_message = "Use the exact prefix, starting with repo: and without wildcards."
+  }
+}
+
 variable "allowed_branches" {
   description = "Branches whose workflows may assume the role."
   type        = list(string)
