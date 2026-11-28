@@ -1,0 +1,15 @@
+==> 1/6 Argo CD: stop reconciling
+==> 2/6 load balancers (Ingresses and LoadBalancer Services)
+No resources found
+==> 3/6 Karpenter nodes
+nodepool.karpenter.sh "cde" deleted
+nodepool.karpenter.sh "on-demand" deleted
+nodepool.karpenter.sh "spot" deleted
+==> 4/6 persistent volumes
+persistentvolumeclaim "alertmanager-kube-prometheus-stack-alertmanager-db-alertmanager-kube-prometheus-stack-alertmanager-0" deleted
+persistentvolumeclaim "prometheus-kube-prometheus-stack-prometheus-db-prometheus-kube-prometheus-stack-prometheus-0" deleted
+persistentvolumeclaim "storage-loki-0" deleted
+persistentvolumeclaim "storage-tempo-0" deleted
+error: timed out waiting for the condition on persistentvolumeclaims/alertmanager-kube-prometheus-stack-alertmanager-db-alertmanager-kube-prometheus-stack-alertmanager-0
+down.sh exit=1
+end 2026-11-28T19:29:51Z

@@ -1,0 +1,44 @@
+c) run at 2026-11-28T19:17:49Z
+$ aws rds describe-db-clusters ...
+{
+    "Encrypted": true,
+    "Key": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/25463677-c7c1-41d7-ad88-1b0eaa570fe4",
+    "PI": true,
+    "PIKey": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/25463677-c7c1-41d7-ad88-1b0eaa570fe4"
+}
+CDE_KEY = arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/25463677-c7c1-41d7-ad88-1b0eaa570fe4
+$ aws logs describe-log-groups --log-group-name-prefix /aws/rds/cluster/fincore-demo
+[
+    {
+        "n": "/aws/rds/cluster/fincore-demo/postgresql",
+        "k": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/25463677-c7c1-41d7-ad88-1b0eaa570fe4"
+    }
+]
+$ aws logs tail /aws/rds/cluster/fincore-demo/postgresql --since 15m | head
+$ CloudTrail errors on the CDE key
+$ aws logs tail /aws/rds/cluster/fincore-demo/postgresql --since 8h | head
+2026-11-28T11:37:56.000000+00:00 fincore-demo-reader 2026-11-28 11:37:56 UTC::@:[44310]:WARNING:  invalid configuration parameter name "rds.queryid_counters_min_eviction_sec", removing it
+2026-11-28T11:37:56.000000+00:00 fincore-demo-reader 2026-11-28 11:37:56 UTC::@:[44310]:DETAIL:  "rds" is now a reserved prefix.
+2026-11-28T11:37:56.000000+00:00 fincore-demo-reader 2026-11-28 11:37:56 UTC::@:[44310]:WARNING:  invalid configuration parameter name "rds.babelfish_status", removing it
+2026-11-28T11:37:56.000000+00:00 fincore-demo-reader 2026-11-28 11:37:56 UTC::@:[44310]:DETAIL:  "rds" is now a reserved prefix.
+2026-11-28T11:37:56.000000+00:00 fincore-demo-reader 2026-11-28 11:37:56 UTC::@:[44310]:WARNING:  invalid configuration parameter name "rds.adaptive_autovacuum", removing it
+2026-11-28T11:37:56.000000+00:00 fincore-demo-reader 2026-11-28 11:37:56 UTC::@:[44310]:DETAIL:  "rds" is now a reserved prefix.
+lines in the last 8h: 432
+$ aws pi get-resource-metrics (writer, db.load.avg by SQL, last 60 min)
+{
+    "points": [
+        {
+            "Timestamp": "2026-11-29T02:05:00+07:00",
+            "Value": 0.0
+        },
+        {
+            "Timestamp": "2026-11-29T02:10:00+07:00",
+            "Value": 0.0
+        },
+        {
+            "Timestamp": "2026-11-29T02:15:00+07:00",
+            "Value": 0.0
+        }
+    ],
+    "top": []
+}

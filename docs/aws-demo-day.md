@@ -1,6 +1,6 @@
 # AWS demo day: what only AWS can prove
 
-Everything in this repository has passed static checks, and the platform has run on kind. These items depend on AWS behaviour that neither kind nor `terraform test` can show: KMS encryption contexts, service-to-service KMS calls, EBS encryption at launch, and real teardown. Run them in order on the one day the environment exists. **This checklist has not been run yet.**
+Everything in this repository has passed static checks, and the platform has run on kind. These items depend on AWS behaviour that neither kind nor `terraform test` can show: KMS encryption contexts, service-to-service KMS calls, EBS encryption at launch, and real teardown. Run them in order on the one day the environment exists. **First run: 2026-11-28** ([results](evidence/aws/README.md)): c) and d) passed, e) failed (the CDE key denies EC2's launch-time decrypt), a), b) and f) were skipped because of e), g) passed after fixes.
 
 **Before you start**
 - The owner runs everything: it spends money (`docs/cost.md`, about $34/day) and touches a real account.

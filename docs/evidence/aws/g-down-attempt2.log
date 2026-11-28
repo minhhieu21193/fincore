@@ -1,0 +1,9 @@
+==> 1/6 Argo CD: stop reconciling
+==> 2/6 load balancers (Ingresses and LoadBalancer Services)
+==> 3/6 Karpenter nodes
+==> 4/6 persistent volumes
+==> 5/6 terraform destroy (about 20 minutes)
+Plan: 0 to add, 0 to change, 214 to destroy.
+│ Error: deleting S3 Bucket (fincore-demo-cloudtrail-XXXXXXXXXXXX): operation error S3: DeleteBucket, https response error StatusCode: 409, RequestID: BAYEHJ45WV7RB8AY, HostID: 26YLj6hruwtEXymTq+J3tnbH5KmdX8xpojzmnKBPmw1K8fEMJUzQGr6LvBFu56OIm6mRfVHmIA4=, api error BucketNotEmpty: The bucket you tried to delete is not empty. You must delete all versions in the bucket.
+down.sh exit=1
+end 2026-11-28T19:47:09Z

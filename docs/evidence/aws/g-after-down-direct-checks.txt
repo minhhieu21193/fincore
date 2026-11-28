@@ -1,0 +1,30 @@
+EC2 not terminated: 
+NAT (any state but deleted): 
+EBS: 
+ENI: 
+VPC endpoints: 
+VPCs non-default: 
+Flow logs: 
+SGs non-default: 
+EIP: 
+ELB:  
+EKS: 
+RDS:  
+RDS snapshots (manual): 
+ECS: 
+ECR: 
+SQS: None
+Secrets: 
+KMS fincore aliases: alias/fincore-tfstate
+KMS 32b6cffb-52a2-41e3-85f5-b7d1e415a401: Enabled
+KMS d584f79c-2c13-453f-9fa2-c0f90cc2519c: PendingDeletion
+KMS 25463677-c7c1-41d7-ad88-1b0eaa570fe4: PendingDeletion
+KMS 96d800a7-ed4a-456b-8644-b5262c767566: PendingDeletion
+KMS 5a2da134-51c4-4f4f-bff4-45dfef6e2802: PendingDeletion
+Log groups: /aws/ecs/containerinsights/orderflow-staging/performance	RDSOSMetrics
+S3: fincore-tfstate-XXXXXXXXXXXX-ap-southeast-1	orderflow-tfstate-XXXXXXXXXXXX-ap-southeast-1
+WAF: 
+Backup vaults: 
+Budgets: My Monthly Cost Budget
+Route53 zones: <domain>.	/hostedzone/<zone-id>
+fincore.<domain>.	/hostedzone/<zone-id>

@@ -1,0 +1,16 @@
+d) run at 2026-11-28T19:17:33Z as arn:aws:iam::XXXXXXXXXXXX:user/hieudevops
+AdministratorAccess
+$ aws kms encrypt --key-id "$CDE_KEY" --plaintext fileb://<(printf demo)
+
+An error occurred (AccessDeniedException) when calling the Encrypt operation: User: arn:aws:iam::XXXXXXXXXXXX:user/hieudevops is not authorized to perform: kms:Encrypt on resource: arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/25463677-c7c1-41d7-ad88-1b0eaa570fe4 with an explicit deny in a resource-based policy
+$ aws kms generate-data-key --key-id "$CDE_KEY" --key-spec AES_256
+
+An error occurred (AccessDeniedException) when calling the GenerateDataKey operation: User: arn:aws:iam::XXXXXXXXXXXX:user/hieudevops is not authorized to perform: kms:GenerateDataKey on resource: arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/25463677-c7c1-41d7-ad88-1b0eaa570fe4 with an explicit deny in a resource-based policy
+$ aws kms decrypt --key-id "$CDE_KEY" --ciphertext-blob fileb:///tmp/blob
+
+An error occurred (InvalidCiphertextException) when calling the Decrypt operation: 
+$ aws secretsmanager describe-secret --secret-id fincore-payments-db
+{
+    "Name": "fincore-payments-db",
+    "KmsKeyId": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/25463677-c7c1-41d7-ad88-1b0eaa570fe4"
+}
