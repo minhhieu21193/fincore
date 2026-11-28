@@ -1,0 +1,60 @@
+e) run at 2026-11-28T19:18:24Z
+$ kubectl get nodes -L fincore.io/node-role,karpenter.sh/nodepool,karpenter.sh/capacity-type
+NAME                                              STATUS   ROLES    AGE     VERSION               NODE-ROLE   NODEPOOL   CAPACITY-TYPE
+ip-<redacted>.ap-southeast-1.compute.internal    Ready    <none>   7h34m   v1.36.5-eks-9adbfea   system                 
+ip-<redacted>.ap-southeast-1.compute.internal   Ready    <none>   7h34m   v1.36.5-eks-9adbfea   system                 
+cde node instance: 'none'
+spot node instance: 'none'
+$ system node root volumes
+[
+    {
+        "vol": "vol-0ff097aedb7d201a5",
+        "enc": true,
+        "key": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/5a2da134-51c4-4f4f-bff4-45dfef6e2802"
+    },
+    {
+        "vol": "vol-041ce268c817f7647",
+        "enc": true,
+        "key": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/5a2da134-51c4-4f4f-bff4-45dfef6e2802"
+    }
+]
+[
+    {
+        "vol": "vol-033ea91c907608921",
+        "enc": true,
+        "key": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/5a2da134-51c4-4f4f-bff4-45dfef6e2802"
+    },
+    {
+        "vol": "vol-0e1af16c17698bbff",
+        "enc": true,
+        "key": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/5a2da134-51c4-4f4f-bff4-45dfef6e2802"
+    },
+    {
+        "vol": "vol-0a4b8cb95cb6e13f8",
+        "enc": true,
+        "key": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/5a2da134-51c4-4f4f-bff4-45dfef6e2802"
+    },
+    {
+        "vol": "vol-0f9401e3f4408ae23",
+        "enc": true,
+        "key": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/5a2da134-51c4-4f4f-bff4-45dfef6e2802"
+    }
+]
+PLATFORM_KEY = arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/5a2da134-51c4-4f4f-bff4-45dfef6e2802
+$ CDE NodePool launches (last 2h)
+   1 c6g.large	None	shutting-down	Client.InternalError: Client error on launch
+  21 c6g.large	None	terminated	Client.InternalError: Client error on launch
+$ general NodePool launches
+$ kubectl get nodepools
+NAME        NODECLASS   NODES   READY   AGE
+cde         cde         0       True    6h51m
+on-demand   default     0       True    6h51m
+spot        default     0       True    6h51m
+
+$ CloudTrail: KMS calls with an errorCode, last 3 h (EventName lookup; first 6)
+{"t":"2026-11-28T19:16:09Z","e":"Decrypt","who":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id>","via":null,"key":null,"err":"AccessDenied","msg":"User: arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id> is not authorized to perform: kms:Decrypt on resource: arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/25463677-c7c1-41d7-ad88-1b0eaa570fe4 with an explicit deny in a resource-based policy"}
+{"t":"2026-11-28T19:16:19Z","e":"Decrypt","who":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id>","via":null,"key":null,"err":"AccessDenied","msg":"User: arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id> is not authorized to perform: kms:Decrypt on resource: arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/25463677-c7c1-41d7-ad88-1b0eaa570fe4 with an explicit deny in a resource-based policy"}
+{"t":"2026-11-28T19:16:29Z","e":"Decrypt","who":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id>","via":null,"key":null,"err":"AccessDenied","msg":"User: arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id> is not authorized to perform: kms:Decrypt on resource: arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/25463677-c7c1-41d7-ad88-1b0eaa570fe4 with an explicit deny in a resource-based policy"}
+{"t":"2026-11-28T19:16:39Z","e":"Decrypt","who":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id>","via":null,"key":null,"err":"AccessDenied","msg":"User: arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id> is not authorized to perform: kms:Decrypt on resource: arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/25463677-c7c1-41d7-ad88-1b0eaa570fe4 with an explicit deny in a resource-based policy"}
+{"t":"2026-11-28T19:16:49Z","e":"Decrypt","who":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id>","via":null,"key":null,"err":"AccessDenied","msg":"User: arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id> is not authorized to perform: kms:Decrypt on resource: arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/25463677-c7c1-41d7-ad88-1b0eaa570fe4 with an explicit deny in a resource-based policy"}
+{"t":"2026-11-28T19:16:59Z","e":"Decrypt","who":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id>","via":null,"key":null,"err":"AccessDenied","msg":"User: arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id> is not authorized to perform: kms:Decrypt on resource: arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/25463677-c7c1-41d7-ad88-1b0eaa570fe4 with an explicit deny in a resource-based policy"}

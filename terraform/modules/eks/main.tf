@@ -153,6 +153,9 @@ module "karpenter" {
   enable_spot_termination = true
 
   iam_policy_statements = local.karpenter_ebs_kms_statements
+  # With the EBS/KMS statements the controller policy is over the 6,144-character
+  # limit of a managed policy (LimitExceeded on AWS); an inline policy allows 10,240.
+  enable_inline_policy = true
 
   node_iam_role_use_name_prefix = false
   node_iam_role_name            = "${var.name}-karpenter-node"

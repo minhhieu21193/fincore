@@ -49,6 +49,11 @@ if kubectl get nodes >/dev/null 2>&1; then
       --query 'Reservations[].Instances[].InstanceId' --output text) ]]"
 
   log "4/6 persistent volumes"
+  # Pods keep their PVCs (pvc-protection) and the Prometheus operator
+  # recreates its StatefulSets, so remove the owners before the claims.
+  kubectl -n monitoring delete deploy kube-prometheus-stack-operator --ignore-not-found --wait=true
+  kubectl delete prometheus,alertmanager -A --all --ignore-not-found --wait=true --timeout=5m
+  kubectl delete statefulset -A --field-selector metadata.namespace!=argocd --wait=true --timeout=5m
   kubectl delete pvc -A --all --wait=true --timeout=10m
 fi
 

@@ -1,0 +1,2 @@
+Sun Nov 29 02:10:21 +07 2026 armed, pid 17906, fires at 2026-11-29 04:30 local
+Sun Nov 29 02:49:47 +07 2026 cancelled by hand: manual down.sh attempt 3 destroyed the stack (its leftover check still listed stale tags; direct checks found nothing billable)
