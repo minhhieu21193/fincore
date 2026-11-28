@@ -6,7 +6,7 @@
 data "aws_caller_identity" "current" {}
 
 resource "aws_s3_bucket" "this" {
-  #checkov:skip=CKV_AWS_18:Access to backups is recorded by CloudTrail data events (modules/audit); server access logs would need another bucket of the same kind
+  #checkov:skip=CKV_AWS_18:Object access is not logged (the trail records management events only, no S3 data events); writes are limited to two Pod Identity roles, and server access logs would need another bucket of the same kind
   #checkov:skip=CKV_AWS_144:Single-region demo; cross-region copies of backups are the documented next step for regional DR (docs/runbooks)
   #checkov:skip=CKV2_AWS_62:No consumer for object-created events
   bucket        = "${var.name}-backups-${data.aws_caller_identity.current.account_id}"

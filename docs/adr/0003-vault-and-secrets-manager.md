@@ -8,7 +8,7 @@ PCI DSS asks for unique, short-lived, rotated credentials and for an audit trail
 
 ## Decision
 
-- **Secrets Manager** (through External Secrets) holds the static secrets: the payments database password and the webhook signing key. Rotation is a Secrets Manager rotation followed by an ESO refresh.
+- **Secrets Manager** (through External Secrets) holds the static secrets: the payments database password and the webhook signing key. No Secrets Manager rotation is configured: a new value is set by hand in Secrets Manager and External Secrets syncs it on its next refresh. Aurora's master password is not rotated either (`manage_master_user_password_rotation = false`). This is a known gap ([compliance mapping](../compliance-mapping.md#not-covered-gaps-a-real-assessment-would-raise)).
 - **Vault** (HA Raft, TLS, AWS KMS auto-unseal, audit device on) issues the **ledger's database users dynamically**: each pod gets its own PostgreSQL user, valid for 1 hour (3 minutes on kind), created `IN ROLE ledger` and revoked on expiry. Vault's own database admin password is rotated by Vault (`rotate-root`) on first use, so nobody knows it. Vault is configured only from git (a Job using Kubernetes auth); the root token is revoked after initialisation.
 
 ## Alternatives

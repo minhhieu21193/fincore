@@ -9,7 +9,7 @@ resource "random_password" "this" {
 }
 
 resource "aws_secretsmanager_secret" "this" {
-  #checkov:skip=CKV2_AWS_57:Rotation is handled per secret: Vault rotates its admin password on first use and issues short-lived ledger users; payments-api moves to Vault next; webhook secret rotation is coordinated with merchants
+  #checkov:skip=CKV2_AWS_57:No automatic rotation is configured. Vault rotates its admin password on first use and issues short-lived ledger users; the payments-api password (and the ledger one in the small-team profile) and the webhook secret are static and changed by hand (docs/compliance-mapping.md, gaps)
   for_each                = var.generated
   name                    = each.key
   description             = "FinCore ${each.key} (managed by Terraform)"
