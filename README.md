@@ -134,6 +134,21 @@ The target in the plan was 300 payments/s; this laptop's 6-CPU VM, running the w
 
 **Cost** (AWS list prices, [`docs/cost.md`](docs/cost.md)): $1.43 per hour, $34.39 per day, about $1,032 per 30 days idle, with 3 of 9 nodes on Spot. Every price comes with its SKU and source file. `scripts/up.sh` creates the environment and `scripts/down.sh` destroys it in order and checks that nothing billable is left. OpenCost runs on kind with every node priced as the AWS instance type it stands for.
 
+## What broke on the first real apply
+
+Until 2026-11-28 the AWS stack had passed only static checks (`terraform validate`, tflint, checkov, and `terraform test` with mocked providers that make no AWS calls, for the `eks` and `kms` modules only) and the platform had run only on kind. The first two real runs found these. Sources: [`docs/decisions-log.md`](docs/decisions-log.md), [`docs/evidence/aws/README.md`](docs/evidence/aws/README.md), [`docs/evidence/aws/rerun/README.md`](docs/evidence/aws/rerun/README.md).
+
+- **ECR output used `one()` on four repositories.** The first plan failed with `Invalid value for "list" parameter`. The `ecr` module has no tests, and only a real plan of the env root evaluates that output. Fix: take the registry host from the first repository's URL (a12664b, PR #6).
+- **Karpenter controller policy over 6,144 characters.** IAM refused it at creation (`LimitExceeded: PolicySize 6144`), after 211 resources were up. The size limit is enforced only by the IAM API, which the mocked tests never call. Fix: the module's inline policy (10,240 characters) (a12664b, PR #6).
+- **GitHub OIDC trust did not match the token.** The release workflow was denied `sts:AssumeRoleWithWebIdentity`: this repository sends immutable subjects (`repo:<owner>@<id>/<name>@<id>:…`), a GitHub setting that is not in the code, and no workflow had assumed the role before. Fix: an exact `sub_prefix` for the trust policy, no wildcards (a12664b, PR #6).
+- **Argo CD waited forever on Prometheus.** Its volumes need the `gp3-encrypted` StorageClass from the `storage` app (wave -5), but the root app waits for `kube-prometheus-stack` (wave -10) first. `storage` is enabled only on AWS, so kind never had the ordering. Fix: `storage` moved to wave -11 (a12664b, PR #6).
+- **No CDE node could start.** All 22 launches ended `Client.InternalError`; CloudTrail showed `kms:Decrypt` by `aws:ec2-infrastructure` denied by the CDE key's `OnlyThroughServices` statement. That launch-time call carries no `kms:ViaService` and is AWS-only behaviour (EBS at launch). Fix: exempt that role from the Decrypt deny only (PR #7); the re-run launched CDE nodes first time.
+- **Velero had no AWS credentials.** The backup location was `Unavailable` (`no EC2 IMDS role found`): Pod Identity named service account `velero`, while the chart runs as `velero-server`. Pod Identity exists only on EKS (kind uses a static `velero-s3` Secret), and no check compares the Terraform association with the chart. Fix: `velero-server` (7a448a0, PR #8).
+- **Teardown (`down.sh` had never run):**
+  - PVC deletion timed out while pods still mounted them and the Prometheus operator recreated its StatefulSets. Fix: delete those owners first (242ce03, PR #6).
+  - Karpenter could not drain: with no NodePool left, the workloads' PDBs allowed 0 disruptions. Fix: delete those PDBs before the NodePools (7a448a0, PR #8).
+  - `terraform destroy` stopped on `BucketNotEmpty` for the versioned backup and CloudTrail buckets (no `force_destroy`). Fix: empty them first, and delete the `RDSOSMetrics` log group RDS creates itself (7a448a0, PR #8).
+
 ## Run it
 
 Prerequisites: Docker (6 CPU / 10 GB for the VM), Go 1.27, `kind` 0.33, `kubectl`, Helm 4.3, `yq` 4.54, `jq`, `openssl`. For `make check` you also need Terraform 1.17, tflint 0.65, checkov 3.3, kubeconform 0.8, the Kyverno CLI 1.19, `promtool` 3.15, actionlint and shellcheck. The scripts put `.tools/bin` (gitignored) first on `PATH`, so pinned binaries can live there without touching global installs.
