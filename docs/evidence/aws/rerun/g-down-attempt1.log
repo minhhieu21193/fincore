@@ -1,0 +1,10 @@
+==> 1/6 Argo CD: stop reconciling
+==> 2/6 load balancers (Ingresses and LoadBalancer Services)
+ingress.networking.k8s.io "payments-api" deleted
+==> 3/6 Karpenter nodes
+nodepool.karpenter.sh "cde" deleted
+nodepool.karpenter.sh "on-demand" deleted
+nodepool.karpenter.sh "spot" deleted
+ ✘ timed out after 900s waiting for: Karpenter nodes to terminate
+down.sh exit=1
+end 2026-11-28T21:44:25Z

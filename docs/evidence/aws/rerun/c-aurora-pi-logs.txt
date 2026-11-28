@@ -1,0 +1,37 @@
+c) re-run at 2026-11-28T21:27:24Z
+{
+    "Encrypted": true,
+    "Key": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/ff93c34f-30a7-4d78-9156-501dba3d3e10",
+    "PI": true,
+    "PIKey": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/ff93c34f-30a7-4d78-9156-501dba3d3e10"
+}
+CDE_KEY = arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/ff93c34f-30a7-4d78-9156-501dba3d3e10
+[
+    {
+        "n": "/aws/rds/cluster/fincore-demo/postgresql",
+        "k": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/ff93c34f-30a7-4d78-9156-501dba3d3e10"
+    }
+]
+log lines in the last 60 min: 438
+
+$ aws pi describe-dimension-keys (writer, db.sql_tokenized, last 60 min, top 3)
+
+
+
+
+$ denial query (fixed): every KMS event name since up.sh, errorCode set, CDE key in resources or message
+(end of denial query)
+$ aws pi describe-dimension-keys (writer, db.sql_tokenized, last 60 min, top 3)
+[
+    {
+        "load": 0.00039478878799842083,
+        "sql": "CREATE DATABASE payments OWNER payments"
+    }
+]
+$ aws pi describe-dimension-keys (writer, db.sql_tokenized, last 60 min, top 3)
+[
+    {
+        "load": 0.00039478878799842083,
+        "sql": "CREATE DATABASE payments OWNER payments"
+    }
+]

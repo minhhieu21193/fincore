@@ -1,0 +1,45 @@
+b) run at 2026-11-28T21:09:52Z
+$ aws sqs send-message --queue-url "$(tf payment_events_queue_url)" --message-body not-json-demo-day
+7800b950-5105-466a-a6e3-25a4bc1c60a3
+$ kubectl -n fincore logs deploy/notifier | grep malformed  (both replicas)
+{"time":"2026-11-28T21:11:55.734188553Z","level":"ERROR","msg":"malformed event; leaving for DLQ","service":"notifier","version":"8e1c817b0550","message_id":"7800b950-5105-466a-a6e3-25a4bc1c60a3","error":"invalid character 'o' in literal null (expecting 'u')"}
+{"time":"2026-11-28T21:09:55.72364043Z","level":"ERROR","msg":"malformed event; leaving for DLQ","service":"notifier","version":"8e1c817b0550","message_id":"7800b950-5105-466a-a6e3-25a4bc1c60a3","error":"invalid character 'o' in literal null (expecting 'u')"}
+{"time":"2026-11-28T21:10:25.724657203Z","level":"ERROR","msg":"malformed event; leaving for DLQ","service":"notifier","version":"8e1c817b0550","message_id":"7800b950-5105-466a-a6e3-25a4bc1c60a3","error":"invalid character 'o' in literal null (expecting 'u')"}
+{"time":"2026-11-28T21:10:55.726993617Z","level":"ERROR","msg":"malformed event; leaving for DLQ","service":"notifier","version":"8e1c817b0550","message_id":"7800b950-5105-466a-a6e3-25a4bc1c60a3","error":"invalid character 'o' in literal null (expecting 'u')"}
+{"time":"2026-11-28T21:11:25.730833711Z","level":"ERROR","msg":"malformed event; leaving for DLQ","service":"notifier","version":"8e1c817b0550","message_id":"7800b950-5105-466a-a6e3-25a4bc1c60a3","error":"invalid character 'o' in literal null (expecting 'u')"}
+$ aws sqs get-queue-attributes --queue-url "$(tf payment_events_dlq_url)" --attribute-names ApproximateNumberOfMessages
+{
+    "Attributes": {
+        "ApproximateNumberOfMessages": "1"
+    }
+}
+$ main queue
+{
+    "Attributes": {
+        "ApproximateNumberOfMessages": "0",
+        "ApproximateNumberOfMessagesNotVisible": "0"
+    }
+}
+$ aws sqs receive-message --queue-url "$(tf payment_events_dlq_url)" --attribute-names All
+[
+    {
+        "Body": "not-json-demo-day",
+        "MessageId": "7800b950-5105-466a-a6e3-25a4bc1c60a3",
+        "Attributes": {
+            "SenderId": "<user-id>",
+            "ApproximateFirstReceiveTimestamp": "1795900195695",
+            "ApproximateReceiveCount": "6",
+            "SentTimestamp": "1795900195689",
+            "DeadLetterQueueSourceArn": "arn:aws:sqs:ap-southeast-1:XXXXXXXXXXXX:fincore-demo-payment-events"
+        }
+    }
+]
+
+$ CloudTrail: KMS events with an aws:sqs:arn context, 21:05-21:16 UTC (all pages)
+{"t":"2026-11-28T21:09:55Z","event":"GenerateDataKey","role":null,"arn":"arn:aws:iam::XXXXXXXXXXXX:user/hieudevops","invokedBy":"sqs.amazonaws.com","via":"sqs.amazonaws.com","ctx":"arn:aws:sqs:ap-southeast-1:XXXXXXXXXXXX:fincore-demo-payment-events","error":null}
+{"t":"2026-11-28T21:09:15Z","event":"GenerateDataKey","role":"fincore-demo-payments-api-0de32718c7502e0a98cf451212","arn":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/fincore-demo-payments-api-0de32718c7502e0a98cf451212/eks-fincore-de-payments-a-46e131bf-7c61-42fb-a8ee-289da3648968","invokedBy":"sqs.amazonaws.com","via":"sqs.amazonaws.com","ctx":"arn:aws:sqs:ap-southeast-1:XXXXXXXXXXXX:fincore-demo-payment-events","error":null}
+{"t":"2026-11-28T21:13:29Z","event":"Decrypt","role":null,"arn":"arn:aws:iam::XXXXXXXXXXXX:user/hieudevops","invokedBy":"sqs.amazonaws.com","via":"sqs.amazonaws.com","ctx":"arn:aws:sqs:ap-southeast-1:XXXXXXXXXXXX:fincore-demo-payment-events","error":null}
+{"t":"2026-11-28T21:09:15Z","event":"Decrypt","role":"fincore-demo-notifier-9f3d2784612ef7f1b2e6bb5dde","arn":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/fincore-demo-notifier-9f3d2784612ef7f1b2e6bb5dde/eks-fincore-de-notifier-8-a1f67234-6b62-4e81-95d6-4c06ab722bd0","invokedBy":"sqs.amazonaws.com","via":"sqs.amazonaws.com","ctx":"arn:aws:sqs:ap-southeast-1:XXXXXXXXXXXX:fincore-demo-payment-events","error":null}
+ReEncrypt: 0 with DLQ context
+Encrypt: 0 with DLQ context
+GenerateDataKeyWithoutPlaintext: 0 with DLQ context

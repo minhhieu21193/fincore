@@ -1,0 +1,13 @@
+a) run at 2026-11-28T21:09:12Z
+$ curl -sS -X POST "$(tf api_url)/v1/payments" ... (Idempotency-Key demo-day-<ts>)
+{"id":"2a506f54-b263-4548-a022-c3be9d701a39","merchant_id":"m_demo","amount":1250,"currency":"USD","status":"captured","created_at":"2026-11-28T21:09:15.188948Z","updated_at":"2026-11-28T21:09:15.343625Z"}
+$ kubectl -n fincore logs deploy/webhook-sink --since=2m | grep payment
+
+$ kubectl -n fincore logs deploy/notifier | grep <payment id>
+{"time":"2026-11-28T21:09:15.881207935Z","level":"INFO","msg":"webhook delivered","service":"notifier","version":"8e1c817b0550","event_id":"d1e86775-a2d8-4764-87a3-2b69c8631d8a","event_type":"payment.captured","payment_id":"2a506f54-b263-4548-a022-c3be9d701a39"}
+$ kubectl -n fincore logs deploy/webhook-sink | grep "POST /webhooks"
+{"time":"2026-11-28T21:09:15.881001979Z","level":"INFO","msg":"request","service":"webhook-sink","version":"8e1c817b0550","method":"POST","route":"POST /webhooks","status":204,"duration_ms":0}
+
+$ CloudTrail: GenerateDataKey / Decrypt with aws:sqs:arn (21:05-21:16 UTC, all pages)
+{"t":"2026-11-28T21:09:15Z","event":"GenerateDataKey","role":"fincore-demo-payments-api-0de32718c7502e0a98cf451212","arn":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/fincore-demo-payments-api-0de32718c7502e0a98cf451212/eks-fincore-de-payments-a-46e131bf-7c61-42fb-a8ee-289da3648968","invokedBy":"sqs.amazonaws.com","via":"sqs.amazonaws.com","ctx":"arn:aws:sqs:ap-southeast-1:XXXXXXXXXXXX:fincore-demo-payment-events","error":null}
+{"t":"2026-11-28T21:09:15Z","event":"Decrypt","role":"fincore-demo-notifier-9f3d2784612ef7f1b2e6bb5dde","arn":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/fincore-demo-notifier-9f3d2784612ef7f1b2e6bb5dde/eks-fincore-de-notifier-8-a1f67234-6b62-4e81-95d6-4c06ab722bd0","invokedBy":"sqs.amazonaws.com","via":"sqs.amazonaws.com","ctx":"arn:aws:sqs:ap-southeast-1:XXXXXXXXXXXX:fincore-demo-payment-events","error":null}

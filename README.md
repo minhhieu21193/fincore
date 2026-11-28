@@ -1,8 +1,8 @@
-# FinCore — a production-grade payment platform built for AWS EKS
+# FinCore — a production-grade payment platform on AWS EKS
 
 FinCore is a small but real payment platform (card payments, a double-entry ledger, merchant webhooks) and everything a regulated fintech needs to run it. It has GitOps with canary releases that roll back by themselves, a cardholder-data zone isolated the way PCI DSS asks, observability with SLOs, chaos experiments, tested disaster recovery, and a cost model built from AWS's public prices.
 
-All of it runs on a laptop with `kind`, from the same manifests the AWS environment uses, and every number below was measured there. The AWS stack (Terraform) has passed static validation and has **never been applied**: AWS numbers are list-price estimates, labelled as such.
+All of it runs on a laptop with `kind`, from the same manifests the AWS environment uses, and every number below was measured there. The AWS stack (Terraform) was applied on 2026-11-28/29 (ap-southeast-1, small-team profile) and passed [`docs/aws-demo-day.md`](docs/aws-demo-day.md) items a) to f) on the second run ([results](docs/evidence/aws/rerun/README.md)): a payment end to end through the KMS-encrypted queue, a poison message to the DLQ, node volumes on the right keys, and a cardholder-data namespace restored from Velero. AWS cost figures are still list-price estimates, labelled as such.
 
 ![The cardholder-data zone: payments-api and the ledger behind default-deny NetworkPolicies, Vault-issued database users, WAF at the edge](docs/img/architecture-cde.png)
 
@@ -12,6 +12,7 @@ All of it runs on a laptop with `kind`, from the same manifests the AWS environm
 | **The whole cluster is deleted and restored from backups** (kind) | **RTO 18 min 14 s**, **RPO 8 min 36 s**; ledger balanced, Vault back with its data |
 | **A zone is lost** (kind) | paged in **~2 min**; payments back **13 s** after the zone returned; ledger balanced throughout |
 | **Throughput within the SLOs** (99.9 % non-5xx, 99 % under 300 ms) | **30 payments/s** on a 6-CPU laptop VM; served up to ~70/s with p50 ≈ 130 ms |
+| **The cardholder-data namespace is deleted and restored** (AWS, 2026-11-29) | **RTO 9 min 17 s** to the first payment; Secrets recreated from Secrets Manager, none in the backup |
 | **AWS cost** (estimate: ap-southeast-1 list prices, idle) | **$34.39 / day**; $0.046 per 1,000 payments at demo load; small-team profile $31.69 / day |
 
 ## The problem
