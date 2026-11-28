@@ -1,29 +1,37 @@
-# Portfolio entry
+# Upwork portfolio entry
 
-## Title (≤ 70 characters)
+**Title** (62 characters)
 
-**Production-grade payments on AWS EKS: GitOps, canary, PCI zone**
+Production-grade payments on AWS EKS: GitOps, canary, PCI zone
 
-(62 characters)
+**Description** (576 characters)
 
-## Description (≤ 600 characters)
+Payment platform built the way a regulated fintech runs one: a double-entry ledger enforced by the database, an isolated cardholder-data zone (signed images, default-deny network, its own KMS key), and canary releases that roll back on SLO metrics. GitOps with Argo CD; Terraform for EKS, Aurora and SQS. Ran on AWS on 28-29 Nov 2026 (small-team profile, one demo run, no production traffic): a payment end to end through KMS-encrypted SQS, and the CDE namespace restored from Velero in 9 min 17 s. The first real apply found bugs static checks missed; each fix is documented.
 
-Payment platform built like a regulated fintech runs one: a double-entry ledger enforced by the database, an isolated cardholder-data zone (signed images only, default-deny network, per-pod Vault database users), and canary releases that roll themselves back on SLO metrics. GitOps with Argo CD, Grafana/Loki/Tempo, burn-rate alerts. Chaos-tested; the whole cluster restored from backups in 18 min (RPO under 9 min); AWS costs from public price lists.
+**Skills** (5)
 
-## Skills (5)
+- Kubernetes (Amazon EKS)
+- Terraform
+- GitOps (Argo CD, Argo Rollouts)
+- Site Reliability Engineering
+- Cloud Security (PCI DSS)
 
-1. Kubernetes (Amazon EKS)
-2. Terraform
-3. GitOps (Argo CD, Argo Rollouts)
-4. Site Reliability Engineering (SLOs, observability, chaos, DR)
-5. Cloud security / PCI DSS (Vault, Kyverno, network isolation)
+**Thumbnail**
 
-## Thumbnail
+`docs/img/architecture-cde.png`: the cardholder-data zone and every allowed flow; the dark zone boundary reads well at thumbnail size.
 
-`docs/img/architecture-cde.png`: the cardholder-data zone and every allowed flow. It reads well at small size; the dark zone boundary is the hook.
+**Images**, in this order after the thumbnail. Each is rendered from a redacted evidence file, lines unedited, with the file and line numbers in its caption:
 
-## Proof captions (one per screenshot)
+1. `docs/img/aws-payment-cloudtrail.png`: "A real payment on AWS: captured, webhook delivered, and CloudTrail shows the queue's data key used only by payments-api and the notifier, through SQS."
+2. `docs/img/aws-node-volumes.png`: "Cardholder-data nodes boot on the zone's own KMS key, general Spot nodes on the platform key."
+3. `docs/img/aws-velero-restore.png`: "The cardholder-data namespace deleted and restored from a backup with no Secrets in it: first payment again after 9 min 17 s."
 
-1. **`docs/img/bad-release-rollback.png`**: "A deliberately bad release, caught by its own canary and rolled back automatically within about two minutes. Nobody touched it."
-2. **`docs/img/admission-policies.png`**: "11 admission tests against the live cluster: unsigned, unattested, root and off-zone workloads are rejected; the signed one is admitted by digest."
-3. **`docs/evidence/phase-3/grafana-slo-chaos.png`**: "Chaos run: pods killed, a node drained, the database restarted, a whole zone lost. Burn-rate alerts paged, then resolved; the ledger stayed balanced."
+**Sources for every claim**
+
+- AWS runs: `docs/evidence/aws/rerun/README.md` (items a, b, c, e, f: 2026-11-28/29 UTC, small-team profile) and `docs/evidence/aws/README.md` (first run)
+- What broke and how it was fixed: README "What broke on the first real apply", `docs/decisions-log.md`
+- Canary rollback, chaos, kind DR: `docs/phase-1-results.md`, `docs/phase-3-results.md`
+
+**Links**
+
+- Repository: https://github.com/minhhieu21193/fincore
