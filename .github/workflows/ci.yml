@@ -96,6 +96,10 @@ jobs:
           path: .tools/helm/charts
           key: helm-charts-${{ hashFiles('gitops/bootstrap/app-of-apps/values.yaml') }}
       - name: Run static checks
+        env:
+          # tflint --init downloads its rulesets from the GitHub API; without a
+          # token, shared runner IPs hit the unauthenticated rate limit.
+          GITHUB_TOKEN: ${{ github.token }}
         run: scripts/check.sh --static
 
   images:

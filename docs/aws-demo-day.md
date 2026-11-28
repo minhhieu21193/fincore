@@ -102,10 +102,14 @@ The CDE key denies data use to every IAM principal outside SQS, RDS, Secrets Man
    aws logs describe-log-groups --log-group-name-prefix "/aws/rds/cluster/fincore-demo" --query 'logGroups[].{n:logGroupName,k:kmsKeyId}'
    aws logs tail "/aws/rds/cluster/fincore-demo/postgresql" --since 15m | head
    ```
-4. Look for denials on the CDE key:
+4. Look for denials on the CDE key. A denied call often has no `resources` field, so a `ResourceName` lookup misses it (item e's did on 2026-11-28): look up each KMS event name and match the key ARN in the resources or the error message.
    ```
-   aws cloudtrail lookup-events --lookup-attributes AttributeKey=ResourceName,AttributeValue="$CDE_KEY" --max-results 200 \
-     --query 'Events[].CloudTrailEvent' --output text | jq -c 'select(.errorCode != null) | {t: .eventTime, e: .eventName, who: .userIdentity.arn, via: .requestParameters.encryptionContext, err: .errorCode}'
+   for e in Decrypt Encrypt GenerateDataKey GenerateDataKeyWithoutPlaintext ReEncrypt CreateGrant; do
+     aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=$e --max-results 200 \
+       --query 'Events[].CloudTrailEvent' --output text | jq -c --arg k "$CDE_KEY" 'select(.errorCode != null)
+         | select(any(.resources[]?; .ARN == $k) or ((.errorMessage // "") | contains($k)))
+         | {t: .eventTime, e: .eventName, who: .userIdentity.arn, via: .requestParameters.encryptionContext, err: .errorCode}'
+   done
    ```
 
 **Expected:**
@@ -138,7 +142,7 @@ aws kms decrypt --key-id "$CDE_KEY" --ciphertext-blob fileb:///tmp/blob
 
 **If it fails:** if any of these calls succeeds, the deny statement is not in effect.
 - Check the key policy: `aws kms get-key-policy --key-id "$CDE_KEY" --policy-name default`.
-- The `OnlyThroughServices` statement must be present, with `aws:PrincipalIsAWSService` = `false` and `kms:ViaService` listing only the four services.
+- The `OnlyThroughServices` (Encrypt, ReEncrypt, GenerateDataKey) and `DecryptOnlyThroughServices` statements must be present, with `aws:PrincipalIsAWSService` = `false` and `kms:ViaService` listing only the four services. The Decrypt one's only other condition excludes the `aws:ec2-infrastructure` role (item e).
 
 ## e) Node root volumes: CDE on the CDE key, general (Spot) on the platform key
 
@@ -165,6 +169,7 @@ If no Spot node exists yet, scale something general (not CDE) up until Karpenter
   - the pre-flight above.
 
   Then re-apply. On-demand general nodes would still launch meanwhile (the NodePools' fallback), so a missing Spot node is a symptom too.
+- **Principal is `assumed-role/aws:ec2-infrastructure/<instance-id>`, `kms:Decrypt`, explicit deny (2026-11-28):** EC2 decrypts the volume's data key at instance start without `kms:ViaService`. `DecryptOnlyThroughServices` exempts that role via `aws:PrincipalArn` (role and session ARN). If the denial comes back after the fix, CloudTrail's `userIdentity.sessionContext.sessionIssuer.arn` shows the ARN that `aws:PrincipalArn` sees; put exactly that in `local.ec2_infrastructure`.
 - **Principal is the Karpenter controller role:** compare its `kms:ViaService` with `local.karpenter_ebs_kms_statements` in `terraform/modules/eks/main.tf`.
 - **Principal is `AWSServiceRoleForEC2Fleet`:** EC2 Fleet uses its own service-linked role for encrypted volumes. Let it use both keys the way `AutoScalingUse`/`AutoScalingGrants` do (`terraform/modules/kms/main.tf`, a variable next to `autoscaling_service_role`), and extend the kms test.
 
