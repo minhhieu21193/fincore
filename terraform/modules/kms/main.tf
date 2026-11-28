@@ -5,7 +5,10 @@
 #     directly, only through these AWS services (e.g. SQS, RDS), so an IAM
 #     policy with kms:* still cannot decrypt the domain's data outside them.
 #     Defence in depth only: AccountRoot keeps kms:*, so an account admin can
-#     call kms:PutKeyPolicy and remove the deny until SCPs exist;
+#     call kms:PutKeyPolicy and remove the deny until SCPs exist. With "ec2"
+#     listed, the aws:ec2-infrastructure role is exempt from the Decrypt deny
+#     only: it decrypts an encrypted EBS volume's data key when the instance
+#     starts, and that call carries no kms:ViaService;
 #   - autoscaling_service_role: EC2 Auto Scaling may launch instances whose EBS
 #     volumes use this key (managed node groups);
 #   - spot_service_role: the same for Spot instances (Karpenter's Spot nodes).
@@ -28,8 +31,17 @@ locals {
     "kms:ReEncrypt*",
     "kms:GenerateDataKey*",
   ]
-  autoscaling_role = "arn:${local.partition}:iam::${local.account_id}:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling"
-  spot_role        = "arn:${local.partition}:iam::${local.account_id}:role/aws-service-role/spot.amazonaws.com/AWSServiceRoleForEC2Spot"
+  autoscaling_role   = "arn:${local.partition}:iam::${local.account_id}:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling"
+  spot_role          = "arn:${local.partition}:iam::${local.account_id}:role/aws-service-role/spot.amazonaws.com/AWSServiceRoleForEC2Spot"
+  via_service_values = [for s in var.via_services : "${s}.${local.region}.amazonaws.com"]
+  # The session CloudTrail showed denied at CDE node launch (2026-11-28):
+  # assumed-role/aws:ec2-infrastructure/<instance-id>. Both forms of its ARN
+  # are listed, since aws:PrincipalArn for this AWS-managed role is not
+  # documented; each names only that role in this account.
+  ec2_infrastructure = [
+    "arn:${local.partition}:iam::${local.account_id}:role/aws:ec2-infrastructure",
+    "arn:${local.partition}:sts::${local.account_id}:assumed-role/aws:ec2-infrastructure/*",
+  ]
 }
 
 data "aws_iam_policy_document" "this" {
@@ -136,7 +148,7 @@ data "aws_iam_policy_document" "this" {
     content {
       sid       = "OnlyThroughServices"
       effect    = "Deny"
-      actions   = local.data_actions
+      actions   = setsubtract(local.data_actions, ["kms:Decrypt"])
       resources = ["*"]
       principals {
         type        = "AWS"
@@ -145,12 +157,46 @@ data "aws_iam_policy_document" "this" {
       condition {
         test     = "StringNotEquals"
         variable = "kms:ViaService"
-        values   = [for s in var.via_services : "${s}.${local.region}.amazonaws.com"]
+        values   = local.via_service_values
       }
       condition {
         test     = "Bool"
         variable = "aws:PrincipalIsAWSService"
         values   = ["false"]
+      }
+    }
+  }
+
+  # The same for Decrypt, except for EC2's launch-time decrypt of EBS volumes
+  # when "ec2" is listed (see the header).
+  dynamic "statement" {
+    for_each = length(var.via_services) > 0 ? [1] : []
+    content {
+      sid       = "DecryptOnlyThroughServices"
+      effect    = "Deny"
+      actions   = ["kms:Decrypt"]
+      resources = ["*"]
+      principals {
+        type        = "AWS"
+        identifiers = ["*"]
+      }
+      condition {
+        test     = "StringNotEquals"
+        variable = "kms:ViaService"
+        values   = local.via_service_values
+      }
+      condition {
+        test     = "Bool"
+        variable = "aws:PrincipalIsAWSService"
+        values   = ["false"]
+      }
+      dynamic "condition" {
+        for_each = contains(var.via_services, "ec2") ? [1] : []
+        content {
+          test     = "ArnNotLike"
+          variable = "aws:PrincipalArn"
+          values   = local.ec2_infrastructure
+        }
       }
     }
   }
