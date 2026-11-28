@@ -1,0 +1,158 @@
+f) run at 2026-11-28T21:15:45Z
+newest CDE backup: velero-cde-without-secrets-20261128211536
+$ velero backup describe "$B" --details | grep -i -A3 v1/Secret   (expect nothing)
+(end of grep, exit=1)
+$ resource list of the backup
+Resource List:
+  apiextensions.k8s.io/v1/CustomResourceDefinition:
+    - analysistemplates.argoproj.io
+    - externalsecrets.external-secrets.io
+    - podmonitors.monitoring.coreos.com
+    - policyendpoints.networking.k8s.aws
+    - rollouts.argoproj.io
+    - targetgroupbindings.elbv2.k8s.aws
+  apps/v1/ReplicaSet:
+    - fincore-cde/ledger-77ff947f58
+    - fincore-cde/payments-api-674967d98b
+  argoproj.io/v1alpha1/AnalysisTemplate:
+    - fincore-cde/ledger-canary-health
+    - fincore-cde/payments-api-canary-health
+  argoproj.io/v1alpha1/Rollout:
+    - fincore-cde/ledger
+    - fincore-cde/payments-api
+  autoscaling/v2/HorizontalPodAutoscaler:
+    - fincore-cde/ledger
+    - fincore-cde/payments-api
+  batch/v1/Job:
+    - fincore-cde/db-init
+  discovery.k8s.io/v1/EndpointSlice:
+    - fincore-cde/ledger-rjg9k
+    - fincore-cde/payments-api-canary-gvdzv
+    - fincore-cde/payments-api-hgfsd
+    - fincore-cde/payments-api-stable-q7cp5
+  elbv2.k8s.aws/v1beta1/TargetGroupBinding:
+    - fincore-cde/k8s-fincorec-payments-698b8d1fb8
+    - fincore-cde/k8s-fincorec-payments-7a938f3c0f
+  external-secrets.io/v1/ExternalSecret:
+    - fincore-cde/db-admin
+    - fincore-cde/ledger-db
+    - fincore-cde/payments-db
+  monitoring.coreos.com/v1/PodMonitor:
+    - fincore-cde/ledger
+    - fincore-cde/payments-api
+  networking.k8s.aws/v1alpha1/PolicyEndpoint:
+    - fincore-cde/allow-dns-gdq9d
+    - fincore-cde/allow-metrics-scrape-bd4xh
+    - fincore-cde/allow-tracing-egress-w6jpd
+    - fincore-cde/db-init-egress-mtk2s
+    - fincore-cde/default-deny-mxtdk
+    - fincore-cde/ledger-egress-ljnmk
+    - fincore-cde/ledger-ingress-jswx7
+    - fincore-cde/payments-api-egress-2chzb
+    - fincore-cde/payments-api-ingress-wr2km
+  networking.k8s.io/v1/Ingress:
+    - fincore-cde/payments-api
+  networking.k8s.io/v1/NetworkPolicy:
+    - fincore-cde/allow-dns
+    - fincore-cde/allow-metrics-scrape
+    - fincore-cde/allow-tracing-egress
+    - fincore-cde/db-init-egress
+    - fincore-cde/default-deny
+    - fincore-cde/ledger-egress
+    - fincore-cde/ledger-ingress
+    - fincore-cde/payments-api-egress
+    - fincore-cde/payments-api-ingress
+  policy/v1/PodDisruptionBudget:
+    - fincore-cde/ledger
+    - fincore-cde/payments-api
+  v1/ConfigMap:
+    - fincore-cde/db-init
+    - fincore-cde/kube-root-ca.crt
+  v1/Endpoints:
+    - fincore-cde/ledger
+    - fincore-cde/payments-api
+    - fincore-cde/payments-api-canary
+    - fincore-cde/payments-api-stable
+  v1/Namespace:
+    - fincore-cde
+  v1/Pod:
+    - fincore-cde/db-init-fwnvq
+    - fincore-cde/ledger-77ff947f58-j2hdj
+    - fincore-cde/ledger-77ff947f58-n5wnj
+    - fincore-cde/payments-api-674967d98b-6wzvk
+    - fincore-cde/payments-api-674967d98b-mjqwg
+    - fincore-cde/payments-api-674967d98b-r4whv
+  v1/Service:
+    - fincore-cde/ledger
+    - fincore-cde/payments-api
+    - fincore-cde/payments-api-canary
+    - fincore-cde/payments-api-stable
+  v1/ServiceAccount:
+    - fincore-cde/default
+    - fincore-cde/ledger
+    - fincore-cde/payments-api
+
+application.argoproj.io/root patched
+application.argoproj.io/cde-base patched
+application.argoproj.io/payments-api patched
+application.argoproj.io/ledger patched
+T0=1795900564 (2026-11-28T21:16:04Z)
+namespace "fincore-cde" deleted
+namespace deleted at 2026-11-28T21:17:03Z
+$ velero restore create --from-schedule velero-cde-without-secrets --wait
+....
+Restore completed with status: PartiallyFailed. You may check for more information using the commands `velero restore describe velero-cde-without-secrets-20261128211710` and `velero restore logs velero-cde-without-secrets-20261128211710`.
+restore done at 2026-11-28T21:17:15Z
+$ kubectl -n fincore-cde wait externalsecret --all --for=condition=Ready --timeout=10m
+externalsecret.external-secrets.io/db-admin condition met
+externalsecret.external-secrets.io/ledger-db condition met
+externalsecret.external-secrets.io/payments-db condition met
+T1=1795900636 (2026-11-28T21:17:16Z)
+NAME          TYPE     DATA   AGE
+payments-db   Opaque   1      4s
+db-admin      Opaque   2      4s
+ledger-db     Opaque   1      4s
+$ argocd app sync cde-base
+$ kubectl argo rollouts -n fincore-cde restart payments-api / ledger
+rollout 'payments-api' restarts in 0s
+rollout 'ledger' restarts in 0s
+$ argocd app sync cde-base (db-init hook)
+2026-11-29T04:17:49+07:00  networking.k8s.io    NetworkPolicy   fincore-cde        db-init-egress    Synced                       
+2026-11-29T04:17:49+07:00                        ConfigMap      fincore-cde               db-init    Synced                       
+2026-11-29T04:17:52+07:00  networking.k8s.io    NetworkPolicy   fincore-cde        db-init-egress    Synced                       networkpolicy.networking.k8s.io/db-init-egress unchanged
+2026-11-29T04:17:52+07:00  batch                       Job      fincore-cde               db-init   Running   Synced        Sync  job.batch/db-init created
+2026-11-29T04:17:52+07:00                        ConfigMap      fincore-cde               db-init    Synced                       configmap/db-init unchanged
+2026-11-29T04:17:56+07:00  batch         Job  fincore-cde               db-init  Succeeded   Synced        Sync  Reached expected number of succeeded pods
+Sync Status:        Synced to main (4039a0c)
+Health Status:      Healthy
+Phase:              Succeeded
+Message:            successfully synced (no more tasks)
+networking.k8s.io    NetworkPolicy   fincore-cde  db-init-egress        Synced                   networkpolicy.networking.k8s.io/db-init-egress unchanged
+                     ConfigMap       fincore-cde  db-init               Synced                   configmap/db-init unchanged
+batch                Job             fincore-cde  db-init               Succeeded  Synced  Sync  Reached expected number of succeeded pods
+rollout 'payments-api' restarts in 0s
+rollout 'ledger' restarts in 0s
+$ kubectl -n fincore-cde get rollouts
+NAME           DESIRED   CURRENT   UP-TO-DATE   AVAILABLE   AGE
+ledger         2         2         2            2           7m55s
+payments-api   3         3         3            3           7m55s
+rollouts healthy at 2026-11-28T21:25:09Z
+first successful payment after restore: {"id":"13f1b4c3-ec38-43cc-a47d-9e8aaa53e3af","merchant_id":"m_demo","amount":1250,"currency":"USD","status":"captured","created_at":"2026-11-28T21:25:21.135674Z","updated_at":"2026-11-28T21:25:21.471747Z"}
+T2=1795901121 (2026-11-28T21:25:21Z)
+T1-T0 = 72 s; RTO T2-T0 = 557 s (9 min 17 s)
+$ kubectl -n fincore-cde get externalsecrets,secrets
+NAME                                             STORETYPE            STORE             REFRESH INTERVAL   STATUS         READY   LAST SYNC
+externalsecret.external-secrets.io/db-admin      ClusterSecretStore   fincore-secrets   1h                 SecretSynced   True    8m18s
+externalsecret.external-secrets.io/ledger-db     ClusterSecretStore   fincore-secrets   1h                 SecretSynced   True    8m18s
+externalsecret.external-secrets.io/payments-db   ClusterSecretStore   fincore-secrets   1h                 SecretSynced   True    8m18s
+
+NAME                 TYPE     DATA   AGE
+secret/db-admin      Opaque   2      8m19s
+secret/ledger-db     Opaque   1      8m19s
+secret/payments-db   Opaque   1      8m19s
+$ owners and creationTimestamp (T0 = 2026-11-28T21:16:04Z)
+db-admin	owner=ExternalSecret/db-admin	created=2026-11-28T21:17:13Z
+ledger-db	owner=ExternalSecret/ledger-db	created=2026-11-28T21:17:13Z
+payments-db	owner=ExternalSecret/payments-db	created=2026-11-28T21:17:13Z
+$ kubectl -n argocd patch application root (syncPolicy back)
+application.argoproj.io/root patched

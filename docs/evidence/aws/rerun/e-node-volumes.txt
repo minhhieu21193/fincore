@@ -1,0 +1,49 @@
+e) run at 2026-11-28T21:08:49Z
+### cde: i-<id>
+[
+    {
+        "role": "cde",
+        "lifecycle": null,
+        "type": "c6g.large"
+    }
+]
+[
+    {
+        "role": "cde",
+        "vol": "vol-0fe302239f0659ae7",
+        "enc": true,
+        "key": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/ff93c34f-30a7-4d78-9156-501dba3d3e10"
+    }
+]
+### spot: i-<id>
+[
+    {
+        "role": "spot",
+        "lifecycle": "spot",
+        "type": "c9g.medium"
+    }
+]
+[
+    {
+        "role": "spot",
+        "vol": "vol-0e41f489e7e6c6045",
+        "enc": true,
+        "key": "arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/2dfdc899-86c8-4616-881c-93f2fac90728"
+    }
+]
+CDE_KEY      = arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/ff93c34f-30a7-4d78-9156-501dba3d3e10
+PLATFORM_KEY = arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/2dfdc899-86c8-4616-881c-93f2fac90728
+$ kubectl get nodes -L fincore.io/node-role,karpenter.sh/nodepool,karpenter.sh/capacity-type
+NAME                                              STATUS   ROLES    AGE     VERSION               NODE-ROLE   NODEPOOL   CAPACITY-TYPE
+ip-<redacted>.ap-southeast-1.compute.internal   Ready    <none>   18m     v1.36.5-eks-9adbfea   system                 
+ip-<redacted>.ap-southeast-1.compute.internal    Ready    <none>   18m     v1.36.5-eks-9adbfea   system                 
+ip-<redacted>.ap-southeast-1.compute.internal   Ready    <none>   6m51s   v1.36.5-eks-117f323   cde         cde        on-demand
+ip-<redacted>.ap-southeast-1.compute.internal    Ready    <none>   5m41s   v1.36.5-eks-117f323   workload    spot       spot
+
+$ CloudTrail: kms:Decrypt by aws:ec2-infrastructure at node launch (20:55-21:10 UTC)
+{"t":"2026-11-28T21:02:54Z","arn":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id>","sessionIssuer":"arn:aws:iam::XXXXXXXXXXXX:role/aws:ec2-infrastructure","key":"arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/2dfdc899-86c8-4616-881c-93f2fac90728","ctx":{"aws:ebs:id":"vol-0e41f489e7e6c6045"},"error":null}
+{"t":"2026-11-28T21:01:35Z","arn":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id>","sessionIssuer":"arn:aws:iam::XXXXXXXXXXXX:role/aws:ec2-infrastructure","key":"arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/ff93c34f-30a7-4d78-9156-501dba3d3e10","ctx":{"aws:ebs:id":"vol-0fe302239f0659ae7"},"error":null}
+{"t":"2026-11-28T20:59:34Z","arn":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id>","sessionIssuer":"arn:aws:iam::XXXXXXXXXXXX:role/aws:ec2-infrastructure","key":"arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/2dfdc899-86c8-4616-881c-93f2fac90728","ctx":{"aws:ebs:id":"vol-021e83c368209e0f8"},"error":null}
+{"t":"2026-11-28T20:59:20Z","arn":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id>","sessionIssuer":"arn:aws:iam::XXXXXXXXXXXX:role/aws:ec2-infrastructure","key":"arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/2dfdc899-86c8-4616-881c-93f2fac90728","ctx":{"aws:ebs:id":"vol-09a30e0fab6c93e87"},"error":null}
+{"t":"2026-11-28T20:55:33Z","arn":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id>","sessionIssuer":"arn:aws:iam::XXXXXXXXXXXX:role/aws:ec2-infrastructure","key":"arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/2dfdc899-86c8-4616-881c-93f2fac90728","ctx":{"aws:ebs:id":"vol-0ed6c8346d7627633"},"error":null}
+{"t":"2026-11-28T20:55:33Z","arn":"arn:aws:sts::XXXXXXXXXXXX:assumed-role/aws:ec2-infrastructure/i-<id>","sessionIssuer":"arn:aws:iam::XXXXXXXXXXXX:role/aws:ec2-infrastructure","key":"arn:aws:kms:ap-southeast-1:XXXXXXXXXXXX:key/2dfdc899-86c8-4616-881c-93f2fac90728","ctx":{"aws:ebs:id":"vol-04666f9e93964136c"},"error":null}

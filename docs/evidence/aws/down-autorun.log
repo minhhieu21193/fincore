@@ -1,2 +1,2 @@
-Sun Nov 29 02:10:21 +07 2026 armed, pid 17906, fires at 2026-11-29 04:30 local
-Sun Nov 29 02:49:47 +07 2026 cancelled by hand: manual down.sh attempt 3 destroyed the stack (its leftover check still listed stale tags; direct checks found nothing billable)
+Sun Nov 29 03:38:11 +07 2026 armed, pid 52094, fires at Sun Nov 29 09:08:11 +07 2026
+Sun Nov 29 05:02:31 +07 2026 cancelled by hand: manual teardown done (down.sh attempt 3 destroyed the stack; leftover check listed only stale tags; RDSOSMetrics, sub-zone and NS deleted by hand)

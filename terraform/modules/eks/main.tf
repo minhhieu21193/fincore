@@ -269,9 +269,11 @@ module "velero_pod_identity" {
   source_policy_documents = [data.aws_iam_policy_document.backups.json]
   associations = {
     this = {
-      cluster_name    = module.eks.cluster_name
-      namespace       = "velero"
-      service_account = "velero"
+      cluster_name = module.eks.cluster_name
+      namespace    = "velero"
+      # The Velero chart's server service account (serviceAccount.server.name
+      # is unset in gitops/platform/velero/values.yaml, so <release>-server).
+      service_account = "velero-server"
     }
   }
   tags = var.tags

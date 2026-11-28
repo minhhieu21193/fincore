@@ -43,6 +43,10 @@ if kubectl get nodes >/dev/null 2>&1; then
     "[[ -z \$(aws elbv2 describe-load-balancers --query \"LoadBalancers[?contains(LoadBalancerName, 'k8s-')].LoadBalancerArn\" --output text) ]]"
 
   log "3/6 Karpenter nodes"
+  # With no NodePool left the pods cannot move, so the workloads' PDBs
+  # (0 disruptions allowed) would block every drain.
+  kubectl delete pdb -n fincore --all --ignore-not-found
+  kubectl delete pdb -n fincore-cde --all --ignore-not-found
   kubectl delete nodepools.karpenter.sh --all --wait=true --timeout=15m
   wait_for "Karpenter nodes to terminate" 900 bash -c \
     "[[ -z \$(aws ec2 describe-instances --filters Name=tag:karpenter.sh/nodepool,Values=* Name=instance-state-name,Values=pending,running,stopping \
@@ -58,8 +62,23 @@ if kubectl get nodes >/dev/null 2>&1; then
 fi
 
 log "5/6 terraform destroy (about 20 minutes)"
+# The backup and CloudTrail buckets are versioned without force_destroy, so
+# terraform cannot delete them while they hold objects: empty them first.
+empty_bucket() { # bucket
+  local page
+  while :; do
+    page="$(aws s3api list-object-versions --bucket "$1" --max-items 500 --output json 2>/dev/null |
+      jq -c '{Objects: [((.Versions // []) + (.DeleteMarkers // []))[] | {Key, VersionId}], Quiet: true}')" || return 0
+    [[ "$(jq '.Objects | length' <<<"$page")" == 0 ]] && return 0
+    aws s3api delete-objects --bucket "$1" --delete "$page" >/dev/null
+  done
+}
+account="$(aws sts get-caller-identity --query Account --output text)"
+for b in fincore-demo-backups fincore-demo-cloudtrail; do empty_bucket "$b-$account"; done
 tf_profile_args
 terraform -chdir="$ENV_DIR" destroy -input=false -auto-approve ${TF_PROFILE_ARGS[@]+"${TF_PROFILE_ARGS[@]}"}
+# RDS Enhanced Monitoring creates this log group itself; Terraform never owns it.
+aws logs delete-log-group --log-group-name RDSOSMetrics 2>/dev/null || true
 
 log "6/6 leftover check in $REGION"
 left=0

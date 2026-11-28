@@ -1,0 +1,22 @@
+EC2 not terminated: 
+NAT (not deleted): 
+EBS: 
+ENI: 
+VPC endpoints: 
+VPCs non-default: 
+EIP: 
+ELB: 
+Target groups: 
+EKS: 
+RDS: 
+RDS manual snapshots: 
+ECS: 
+ECR: 
+SQS: None
+Secrets: 
+WAF: 
+Backup vaults: 
+Log groups: RDSOSMetrics
+S3: fincore-tfstate-XXXXXXXXXXXX-ap-southeast-1	orderflow-tfstate-XXXXXXXXXXXX-ap-southeast-1
+KMS customer keys:    2 CUSTOMER	Enabled;   9 CUSTOMER	PendingDeletion;
+Route53 zones: <domain>.	fincore.<domain>.
