@@ -1,6 +1,6 @@
 # image.tag is bumped by .github/workflows/release.yml after a successful push to ECR.
 image:
-  tag: 20a0913b726b
+  tag: 8e1c817b0550
 env:
   DB_SSLMODE: require
 topologySpread:
