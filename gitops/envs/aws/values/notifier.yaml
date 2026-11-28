@@ -1,6 +1,6 @@
 # image.tag is bumped by .github/workflows/release.yml after a successful push to ECR.
 image:
-  tag: 0.1.0
+  tag: 20a0913b726b
 nodeSelector:
   fincore.io/node-role: workload
 topologySpread:
