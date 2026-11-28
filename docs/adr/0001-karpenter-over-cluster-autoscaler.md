@@ -12,7 +12,7 @@ Karpenter provisions all workload nodes. A small managed node group (3 × m7g.la
 
 - NodePool `spot` (weight 100) and `on-demand` (weight 10): Graviton and x86, families c/m/r, generation > 5. Karpenter picks the cheapest instance that fits the pending pods and falls back to on-demand when Spot capacity is short.
 - NodePool `cde`: on-demand only, tainted `fincore.io/zone=cde`, its own EC2NodeClass with the CDE security group; consolidated only when empty, one node at a time.
-- Consolidation replaces under-used nodes; nodes expire after 30 days, so the AMIs stay current.
+- Consolidation replaces under-used nodes; nodes expire after 30 days. The AMI alias is pinned (`amiAlias` in `gitops/platform/karpenter-nodepools/values.yaml`), so an expired node comes back on the same AMI. AMI updates are a manual bump of that value; nothing automates them yet.
 
 ## Alternatives
 

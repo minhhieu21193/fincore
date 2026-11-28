@@ -1,9 +1,11 @@
 # One customer-managed key per data domain. Key administration is delegated to
 # IAM in this account; what each key may be used for is narrowed here:
 #   - log_group_arn_patterns: the CloudWatch Logs groups the key may encrypt;
-#   - via_services: if set, nobody can use the key for data directly, only
-#     through these AWS services (e.g. SQS, RDS), so an IAM policy with kms:*
-#     still cannot decrypt the domain's data outside them;
+#   - via_services: if set, IAM principals cannot use the key for data
+#     directly, only through these AWS services (e.g. SQS, RDS), so an IAM
+#     policy with kms:* still cannot decrypt the domain's data outside them.
+#     Defence in depth only: AccountRoot keeps kms:*, so an account admin can
+#     call kms:PutKeyPolicy and remove the deny until SCPs exist;
 #   - autoscaling_service_role: EC2 Auto Scaling may launch instances whose EBS
 #     volumes use this key (managed node groups);
 #   - spot_service_role: the same for Spot instances (Karpenter's Spot nodes).

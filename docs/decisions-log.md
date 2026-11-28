@@ -44,6 +44,7 @@ date: question → choice (why).
   - Not a Terraform `aws_iam_service_linked_role`: it fails when the role already exists (the usual case in a used account), and `terraform destroy` would delete account-wide roles that other workloads use.
   - Not a key policy without the roles: EBS needs them in it.
   - Direct `terraform apply` on a new account still needs the two roles first (`aws-demo-day.md`, pre-flight).
+- 2026-11-28: Docs and code comments aligned with what the code does (owner request, wording only): Checkov skip reasons for CKV_AWS_18, CKV_AWS_252, CKV2_AWS_62 and CKV2_AWS_57 now state the real reason (no CloudTrail data events, no trail alarms, no automatic secret rotation); PCI 10.3.2/10.3.4, 6.5.1 and 1.2.2 marked partial; the CDE key deny is described as defence in depth; image-signing claims scoped to `fincore`/`fincore-cde`; the release scan's amd64-only scope stated; ADR 0001 (pinned AMI) and ADR 0003 (no Secrets Manager rotation) corrected; the README and portfolio titles say "built for" AWS EKS. Each gap is listed in `docs/compliance-mapping.md`. Nothing was built to close them.
 
 ## Waiting for owner
 

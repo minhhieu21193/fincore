@@ -1,6 +1,7 @@
 # Account audit trail: a multi-region CloudTrail with log-file integrity
 # validation, encrypted with its own KMS key, delivered to a private, versioned
-# S3 bucket (kept 365 days) and to CloudWatch Logs for search and alerting.
+# S3 bucket (kept 365 days) and to CloudWatch Logs for search. No metric
+# filters or alarms are defined on the trail yet.
 # EKS control-plane logs and the Vault audit device complete the audit picture.
 
 data "aws_caller_identity" "current" {}
@@ -86,9 +87,9 @@ resource "aws_kms_alias" "this" {
 
 # ---------------------------------------------------------------- S3
 resource "aws_s3_bucket" "this" {
-  #checkov:skip=CKV_AWS_18:This bucket is the audit sink itself; access to it is recorded by the CloudTrail data plane and S3 server access logs would need another bucket of the same kind
+  #checkov:skip=CKV_AWS_18:This bucket is the audit sink itself; reads of its objects are not logged (the trail records management events only, no S3 data events) and S3 server access logs would need another bucket of the same kind
   #checkov:skip=CKV_AWS_144:Single-region demo; cross-region replication of audit logs is noted in docs/compliance-mapping.md as a production step
-  #checkov:skip=CKV2_AWS_62:No consumer for object-created events; CloudTrail is also delivered to CloudWatch Logs for alerting
+  #checkov:skip=CKV2_AWS_62:No consumer for object-created events; CloudTrail is also delivered to CloudWatch Logs, for search only
   bucket        = local.bucket
   force_destroy = var.force_destroy
   tags          = var.tags
@@ -235,7 +236,7 @@ resource "aws_iam_role_policy" "delivery" {
 
 # ---------------------------------------------------------------- trail
 resource "aws_cloudtrail" "this" {
-  #checkov:skip=CKV_AWS_252:Alerting reads the CloudWatch Logs delivery; an SNS topic per log file is not needed
+  #checkov:skip=CKV_AWS_252:No consumer for per-log-file notifications; the trail goes to CloudWatch Logs for search, and no metric filter or alarm reads it yet
   name                          = var.name
   s3_bucket_name                = aws_s3_bucket.this.id
   kms_key_id                    = aws_kms_key.this.arn

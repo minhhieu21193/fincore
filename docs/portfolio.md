@@ -2,9 +2,9 @@
 
 ## Title (≤ 70 characters)
 
-**Production-grade payments on AWS EKS: GitOps, canary, PCI zone**
+**Production-grade payments built for AWS EKS: GitOps, canary, PCI zone**
 
-(62 characters)
+(69 characters)
 
 ## Description (≤ 600 characters)
 

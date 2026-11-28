@@ -118,7 +118,7 @@ The CDE key denies data use to every IAM principal outside SQS, RDS, Secrets Man
 
 **If it fails:** CloudTrail shows `AccessDenied` on the CDE key for an AWS service. Its event says which `kms:ViaService` it used (Performance Insights is the likely one). Add that service to `via_services` of `module "cde_kms"` in `terraform/envs/demo/main.tf`, and to the test in `terraform/modules/kms/tests`. If no ViaService is present at all, the call came from a service principal; scope it like `CloudWatchLogs` in `terraform/modules/kms/main.tf`.
 
-## d) An admin with `kms:*` cannot use the CDE key directly (portfolio evidence)
+## d) An admin with `kms:*` cannot use the CDE key directly (defence in depth)
 
 As an administrator (an `AdministratorAccess` role):
 ```
@@ -132,6 +132,7 @@ aws kms decrypt --key-id "$CDE_KEY" --ciphertext-blob fileb:///tmp/blob
 - **Encrypt** and **GenerateDataKey:** `AccessDeniedException` with "... with an explicit deny in a resource-based policy". The key policy's `OnlyThroughServices` statement overrides the admin's `kms:*`.
 - **Decrypt:** no real CDE ciphertext can be obtained outside the services, and that is the control. So this test uses an invalid blob. If KMS authorises before it parses the blob, the call shows the same explicit deny. If it parses first, it answers `InvalidCiphertextException`; then the Encrypt and GenerateDataKey denials are the evidence. Write down which one AWS returned.
 - **Contrast:** the same admin can still read a CDE secret through Secrets Manager (`aws secretsmanager describe-secret --secret-id fincore-payments-db`). That is the via-service path, which IAM governs.
+- **Limit:** the key policy's `AccountRoot` statement grants `kms:*`, so the same admin can call `kms:PutKeyPolicy` and remove the deny. Present this result as defence in depth, not a boundary: `kms:PutKeyPolicy` stays open until SCPs exist.
 
 **Screenshot:** the three CLI responses, plus the matching CloudTrail events with `errorCode: AccessDenied`. Redact the account ID.
 

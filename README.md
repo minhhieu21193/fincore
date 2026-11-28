@@ -1,4 +1,4 @@
-# FinCore — a production-grade payment platform on AWS EKS
+# FinCore — a production-grade payment platform built for AWS EKS
 
 FinCore is a small but real payment platform (card payments, a double-entry ledger, merchant webhooks) and everything a regulated fintech needs to run it. It has GitOps with canary releases that roll back by themselves, a cardholder-data zone isolated the way PCI DSS asks, observability with SLOs, chaos experiments, tested disaster recovery, and a cost model built from AWS's public prices.
 
@@ -51,7 +51,7 @@ sequenceDiagram
 
 ## What happens on a deploy
 
-1. CI tests, builds, scans (Trivy), and pushes the image to ECR using GitHub OIDC (no static keys). It then commits the new tag to `gitops/envs/aws/values/`.
+1. CI tests and builds the image and scans an amd64 build with Trivy. It then builds the multi-arch image (amd64 and arm64) again and pushes it to ECR using GitHub OIDC (no static keys); that pushed digest, including its arm64 variant, is not scanned yet. Finally it commits the new tag to `gitops/envs/aws/values/`.
 2. Argo CD syncs. Argo Rollouts shifts 10% → 30% → 60% → 100% of traffic (ALB weighted target groups on AWS).
 3. In the background, an AnalysisRun queries Prometheus for **canary pods only**: success rate ≥ 99% and p95 ≤ 300 ms. If there is no data yet, the result is *inconclusive*, never a pass.
 4. If a bad build fails analysis, the canary is aborted and scaled to zero automatically, and stable keeps serving.
@@ -102,7 +102,7 @@ Payments and the ledger run in a **cardholder-data zone** (namespace `fincore-cd
 
 | Control | How | Verified on kind ([results](docs/phase-2-results.md)) |
 |---|---|---|
-| Only signed images with an SBOM run | CI signs every image keyless (GitHub OIDC → Fulcio, Rekor) and attaches a signed SPDX SBOM (Syft). Kyverno verifies both at admission and pins the tag to the verified digest. | unsigned, unattested, re-tagged and foreign images rejected; signed image admitted by digest |
+| Only signed images with an SBOM run in the `fincore` and `fincore-cde` namespaces | The release workflow signs every image keyless (GitHub OIDC → Fulcio, Rekor) and attaches a signed SPDX SBOM (Syft); this keyless path has not run yet. Kyverno verifies both at admission in those two namespaces (platform namespaces are not checked) and pins the tag to the verified digest. | with a local key and no transparency log: unsigned, unattested, re-tagged and foreign images rejected; signed image admitted by digest |
 | No root, read-only FS, limits, zone placement | Kyverno CEL policies (also on Deployments, via autogen) plus Pod Security `restricted` | 7 more violations rejected, each with its reason (27 `kyverno test` cases in CI) |
 | No static database password for the ledger | Vault (HA Raft, TLS, KMS auto-unseal) issues a PostgreSQL user per pod (3 min on kind, 1 h on AWS). The service re-reads it per connection. The root token is revoked after init. | credentials rotated under load: **0 errors in 940 ledger requests, 0 restarts**; old users dropped |
 | The zone is isolated | Default-deny NetworkPolicies (VPC CNI enforcement on EKS); Aurora admits only the CDE and Vault node security groups | outside pods cannot reach the ledger, PostgreSQL or the queue; zone pods cannot reach the internet |
@@ -178,7 +178,7 @@ Argo CD on kind syncs from your **local commits**: an in-cluster, read-only git 
   - the EBS CSI driver for Vault's Raft storage;
   - AWS WAF on the API's ALB;
   - a multi-region CloudTrail to an encrypted, versioned S3 bucket and CloudWatch Logs.
-- **KMS per data domain:** CDE (SQS, Aurora, the secrets that open it), platform (EKS Secrets, EBS, ECR, logs), backups, Vault unseal and audit. The CDE key works only through SQS, RDS, Secrets Manager and EC2 (the CDE nodes' disks), and Velero backs up the zone without its Secrets. payments-api and the notifier may use it only for the payment-events queue (`kms:EncryptionContext`). Offline `terraform test` checks both ([compliance mapping](docs/compliance-mapping.md)).
+- **KMS per data domain:** CDE (SQS, Aurora, the secrets that open it), platform (EKS Secrets, EBS, ECR, logs), backups, Vault unseal and audit. The CDE key's policy denies direct use: it works only through SQS, RDS, Secrets Manager and EC2 (the CDE nodes' disks). That is defence in depth, since an account admin can still change the key policy until SCPs exist. Velero backs up the zone without its Secrets. payments-api and the notifier may use it only for the payment-events queue (`kms:EncryptionContext`). Offline `terraform test` checks both ([compliance mapping](docs/compliance-mapping.md)).
 - **Profiles:** `FINCORE_PROFILE=small-team scripts/up.sh` runs 2 system nodes, one NAT gateway and Secrets Manager instead of Vault HA, for $31.69/day instead of $34.39 ([cost](docs/cost.md#small-team-profile)).
 
 ```bash

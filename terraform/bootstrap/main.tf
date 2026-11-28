@@ -34,7 +34,7 @@ resource "aws_kms_alias" "state" {
 
 resource "aws_s3_bucket" "state" {
   #checkov:skip=CKV_AWS_144:Single-region demo; versioning protects against overwrite/deletion
-  #checkov:skip=CKV_AWS_18:Access logging would need a second bucket; CloudTrail data events cover state access (Phase 2)
+  #checkov:skip=CKV_AWS_18:Access logging would need a second bucket; object reads and writes of the state are not logged (no CloudTrail S3 data events), only bucket-level management calls
   #checkov:skip=CKV2_AWS_62:No consumer for state-bucket event notifications
   bucket        = local.bucket
   force_destroy = false # state must survive a careless destroy
